@@ -9,12 +9,13 @@ Dos scripts en Bash que analizan proteomas de *Escherichia coli* en formato FAST
 
 ## Descripción
 
-El proteoma es el conjunto de proteínas de un organismo, es decir, el producto final de la expresión génica. Con la secuencia de aminoácidos se pueden calcular propiedades sencillas que dan pistas sobre cómo se comportan las proteínas. Los dos scripts usan solo comandos de Bash (`grep`, `awk`, `sed`, `sort`, `uniq`, `wc`, `tr`), variables, arreglos, `if` y `for`.
+El proteoma es el conjunto de proteínas de un organismo, es decir, el producto final de la expresión génica. Con la secuencia de aminoácidos se pueden calcular propiedades que dan pistas sobre cómo se comportan las proteínas. Los dos scripts usan solo comandos de Bash (`grep`, `awk`, `sed`, `sort`, `uniq`, `wc`, `tr`), variables, arreglos, `if` y `for`.
 
 **Script 1: `proteosnitch.sh`** analiza **un** proteoma y hace tres análisis:
-1. Porcentaje de cisteínas (estabilidad estructural).
-2. Porcentaje de aminoácidos hidrofóbicos en el extremo N-terminal (destino celular, parecido a SignalP).
-3. Balance electrostático y carga neta del proteoma.
+1. Porcentaje de cisteínas (estabilidad estructural): cuenta cuántas cisteínas hay respecto al total de aminoácidos. Si el porcentaje supera cierto umbral (> 1%), sugiere mayor posibilidad de enlaces disulfuro o respuesta a estrés; si es menor, apunta más a un entorno intracelular o a organismos mesófilos comunes --> grupos tiol (-SH) reducidos.
+2. Porcentaje de aminoácidos hidrofóbicos en el extremo N-terminal (destino celular, parecido a SignalP): toma los primeros 25 aminoácidos de la primera proteína del archivo y ve qué proporción son residuos hidrofóbicos (L, I, V). Es una aproximación composicional inspirada en cómo funcionan predictores como SignalP para notar regiones hidrofóbicas al inicio.
+3. Balance electrostático y carga neta del proteoma: resta los residuos cargados negativamente (D, E) a los positivamente cargados (K, R, H). Si sale positivo, hay sesgo catiónico (posible afinidad hacia moléculas cargadas negativamente como ácidos nucleicos); si sale negativo, sesgo aniónico (mayor solubilidad en agua).
+
 
 **Script 2: `proteospy.sh`** compara **varios** proteomas y hace tres análisis:
 1. Fragmentos de 7 aminoácidos (7-mers) exclusivos de cada muestra.
@@ -25,6 +26,8 @@ Se usan tres cepas de *E. coli*:
 - **K-12:** cepa de laboratorio, no patógena.
 - **Sakai (O157:H7):** cepa patógena que causa diarrea sanguinolenta y síndrome urémico hemolítico.
 - **Nissle 1917:** cepa probiótica intestinal.
+
+**Importante**: Los resultados son hipótesis basadas en la composición del o los archivos .faa, no se están evaluando otros factores importantes como la estructura tridimencional, dominios específicos o variaciones de pH.
 
 ## Requisitos
 
