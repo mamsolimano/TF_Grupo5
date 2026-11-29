@@ -201,37 +201,48 @@ Positivos (K,R,H) : 162347 | Negativos (D,E): 145105
 Carga neta        : 17242 (1%)
 Diagnostico       : Sesgo cationico (+) -> Posible afinidad a acidos nucleicos
 ```
-
+**Interpretación.**
+- **Análisis 1:** las 15470 cisteínas son el 1.16 % de los 1330036 aminoácidos (el script muestra 1 % porque trunca los decimales). Está por debajo de 1.5 %, lo que corresponde a un ambiente intracelular reductor, normal en un proteoma con muchas proteínas citoplasmáticas.
+- **Análisis 2:** 6 de los 25 primeros aminoácidos son L, I o V (24 %). Es menor a 30 %, así que tiene menor proporción hidrofóbica N-terminal.
+- **Importante:** este análisis evalúa solo los primeros 25 aminoácidos del archivo, que son de la primera proteína (el péptido líder *thr*, de 21 aminoácidos, más 4 residuos de la siguiente). No clasifica todo el proteoma, así que no sirve para concluir dónde están localizadas todas las proteínas. Sería ideal poder realizar este análisis con cada proteína de los proteomas, sin embargo, llevaría más tiempo. 
+- **Análisis 3:** hay más aminoácidos positivos (162347) que negativos (145105). La carga neta es de +17242 residuos (≈ 1.30 % del proteoma), es decir, un ligero sesgo catiónico, compatible con proteínas que se unen a ácidos nucleicos y ribosomas. La histidina está solo parcialmente cargada a pH neutro, así que contarla como positiva sobrestima un poco la carga.
 
 ### Script 2
 
 ```bash
-cd TF_Grupo5
-./proteospy.sh
+cd datos
+bash ../proteospy.sh
 ```
 
-Ejemplo con los tres archivos de E.coli:
+Ejemplo con los tres proteomas de *E. coli* (K-12, Nissle y Sakai):
 
 ```
 Archivos analizados : 3
-Total proteinas     : 8
-Total aminoacidos   : 2199
+Usuario / Fecha     : usuario | 2026-11-29 15:57:41
+Total proteinas     : 14274
+Total aminoacidos   : 4405313
 
 ANÁLISIS 1: 7-MERS EXCLUSIVOS POR MUESTRA
-Muestra: DJO10A | Distintos: 589 | Exclusivos: 8 (1%)
-Muestra: JCM1217 | Distintos: 589 | Exclusivos: 35 (5%)
-Muestra: NCC2705 | Distintos: 973 | Exclusivos: 391 (40%)
+Muestra: E.coli_k-12_AA | Distintos: 1267447 | Exclusivos: 113951 (8%)
+Muestra: E.coli_nissle_probiotica_AA | Distintos: 1360963 | Exclusivos: 269324 (19%)
+Muestra: E.coli_sakai_patogena_AA | Distintos: 1443624 | Exclusivos: 304598 (21%)
 
 ANÁLISIS 2: PROTEÍNAS COMPLETAS COMPARTIDAS
-Presentes en todas (3 muestras): 1 / 6 secuencias distintas (16%)
+Presentes en todas (3 muestras): 630 / 11729 secuencias distintas (5%)
 
 ANÁLISIS 3: PROTEÍNAS COMPLETAS EXCLUSIVAS
-Muestra: DJO10A | Distintas: 2 | Exclusivas: 1 (50%)
-Muestra: JCM1217 | Distintas: 2 | Exclusivas: 1 (50%)
-Muestra: NCC2705 | Distintas: 4 | Exclusivas: 3 (75%)
+Muestra: E.coli_k-12_AA | Distintas: 4259 | Exclusivas: 2872 (67%)
+Muestra: E.coli_nissle_probiotica_AA | Distintas: 4633 | Exclusivas: 3617 (78%)
+Muestra: E.coli_sakai_patogena_AA | Distintas: 5011 | Exclusivas: 3696 (73%)
 ```
 
-Un porcentaje alto de exclusivos indica que la muestra tiene muchos fragmentos o proteínas que no están en las demás. Un porcentaje alto de compartidas indica que las muestras tienen muchas proteínas idénticas.
+**Interpretación.**
+- **Análisis 1:** K-12 tiene la menor proporción de 7-mers exclusivos (8 %). Nissle (19 %) y Sakai (21 %) tienen más fragmentos que no aparecen en las otras dos cepas.
+- **Análisis 2:** solo 630 de las 11729 secuencias distintas (5 %) son idénticas en las tres cepas.
+- **Análisis 3:** entre el 67 % y el 78 % de las secuencias de cada cepa no aparecen en las otras dos.
+  
+**Importante:** en los análisis 2 y 3 se compara la secuencia completa y exacta. Un solo aminoácido distinto, o un inicio de proteína anotado de forma diferente, hace que la secuencia cuente como distinta. Por eso estos porcentajes no significan que las cepas tengan pocas proteínas parecidas, solo que pocas son idénticas.
+
 
 ## Control de errores
 
@@ -253,20 +264,19 @@ Además, antes de dividir para sacar un porcentaje se revisa que el total sea ma
 - Bash solo calcula con enteros, así que los porcentajes se truncan (1.16 % se muestra como 1 %).
 - El análisis 2 del Script 1 usa solo los primeros 25 aminoácidos del archivo, es decir, la primera proteína, y no todo el proteoma.
 - La histidina (H) está solo parcialmente cargada a pH neutro, así que contarla como positiva sobrestima un poco la carga neta.
-- "Exclusivo" significa que no está en las otras muestras comparadas, no en toda la especie [7].
 - El Script 2 debe ejecutarse dentro de la carpeta con los archivos `.faa`.
 
 ## Referencias
 
-1. Blum R, Bresnahan C. Linux command line and shell scripting bible. 4.ª ed. Hoboken: Wiley; 2021.
-2. GNU Project. GNU Bash reference manual [Internet]. Boston: Free Software Foundation. [citado 29 nov 2026]. Disponible en: https://www.gnu.org/software/bash/manual/
-3. Petersen TN, Brunak S, von Heijne G, Nielsen H. SignalP 4.0: discriminating signal peptides from transmembrane regions. Nat Methods. 2011;8(10):785-7. doi:10.1038/nmeth.1701.
-4. Requião RD, Fernandes L, de Souza HJA, Rossetto S, Domitrovic T, Palhano FL. Protein charge distribution in proteomes and its impact on translation. PLoS Comput Biol. 2017;13(5):e1005549. doi:10.1371/journal.pcbi.1005549.
-5. Xu Y, Wang H, Nussinov R, Ma B. Protein charge and mass contribute to the spatio-temporal dynamics of protein-protein interactions in a minimal proteome. Proteomics. 2013;13(8):1339-51. doi:10.1002/pmic.201100540.
-6. Uchikoga N, Takahashi S, Ke R, Sonoyama M, Mitaku S. Electric charge balance mechanism of extended soluble proteins. Protein Sci. 2005;14(1):74-80. doi:10.1110/ps.04984505.
-7. Mouratidis I, Chan CSY, Chantzi N, Tsiatsianis GC, Hemberg M, Ahituv N, et al. Quasi-prime peptides: identification of the shortest peptide sequences unique to a species. NAR Genom Bioinform. 2023;5(2):lqad039. doi:10.1093/nargab/lqad039.
+1. Grimsley GR, Pace CN, Jurtshuk P Jr. On the mechanism of salt-induced conformational stability of ribonuclease T1 and ribonuclease A. Biochemistry. 1988;27(9):3242-3246. doi:10.1021/bi00409a017
+2. Petersen, T. N., Brunak, S., von Heijne, G., & Nielsen, H. (2011). SignalP 4.0: discriminating signal peptides from transmembrane regions. Nature Methods, 8(10), 785–787. https://doi.org/10.1038/nmeth.1701
+3. Requião RD, Fernandes L, de Souza HJA, Rossetto S, Domitrovic T, Palhano FL. Protein charge distribution in proteomes and its impact on translation. PLOS Comput Biol. 2017;13(5):e1005549. DOI: 10.1371/journal.pcbi.1005549
+4. Xu Y, Wang H, Nussinov R, Ma B. Protein charge and mass contribute to the spatio-temporal dynamics of protein–protein interactions in a minimal proteome. Proteomics. 2013;13(8):1339–51. DOI: 10.1002/pmic.201100540
+5. Uchikoga N, Takahashi S, Ke R, Sonoyama M, Mitaku S. Electric charge balance mechanism of extended soluble proteins. Protein Sci. 2005;14(1):74–80. DOI: 10.1110/ps.04984505
+6. Mouratidis I, Chan CSY, Chantzi N, Tsiatsianis GC, Hemberg M, Ahituv N, et al. Quasi-prime peptides: identification of the shortest peptide sequences unique to a species. NAR Genom Bioinform. 2023;5(2):lqad039. doi: 10.1093/nargab/lqad039.
+7. Jachmann C, Sun Z, Velghe K, Arsène-Ploetze F, Hirschler A, Zuallaert J, et al. The Escherichia coli PeptideAtlas build: characterizing the observed Escherichia coli pan-proteome and its post-translational modifications. J Proteome Res. 2026;25(2):1027-41. doi: 10.1021/acs.jproteome.5c00902.
 
 ## Autores
 
-- Macarena Muñoz (100 %)
-- Adriano Gomez (100 %)
+- Macarena Muñoz
+- Adriano Gomez
