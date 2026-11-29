@@ -12,19 +12,35 @@ Dos scripts en Bash que analizan proteomas de *Escherichia coli* en formato FAST
 El proteoma es el conjunto de proteínas de un organismo, es decir, el producto final de la expresión génica. Con la secuencia de aminoácidos se pueden calcular propiedades que dan pistas sobre cómo se comportan las proteínas. Los dos scripts usan solo comandos de Bash (`grep`, `awk`, `sed`, `sort`, `uniq`, `wc`, `tr`), variables, arreglos, `if` y `for`.
 
 **Script 1: `proteosnitch.sh`** analiza **un** proteoma y hace tres análisis:
-1. Porcentaje de cisteínas (estabilidad estructural): cuenta cuántas cisteínas hay respecto al total de aminoácidos. Si el porcentaje supera cierto umbral (> 1%), sugiere mayor posibilidad de enlaces disulfuro o respuesta a estrés; si es menor, apunta más a un entorno intracelular o a organismos mesófilos comunes --> grupos tiol (-SH) reducidos.
-2. Porcentaje de aminoácidos hidrofóbicos en el extremo N-terminal (destino celular, parecido a SignalP): toma los primeros 25 aminoácidos de la primera proteína del archivo y ve qué proporción son residuos hidrofóbicos (L, I, V). Es una aproximación composicional inspirada en cómo funcionan predictores como SignalP para notar regiones hidrofóbicas al inicio.
-3. Balance electrostático y carga neta del proteoma: resta los residuos cargados negativamente (D, E) a los positivamente cargados (K, R, H). Si sale positivo, hay sesgo catiónico (posible afinidad hacia moléculas cargadas negativamente como ácidos nucleicos); si sale negativo, sesgo aniónico (mayor solubilidad en agua).
+1. Porcentaje de cisteínas (estabilidad estructural):
+
+Cuenta cuántas cisteínas hay respecto al total de aminoácidos. Si el porcentaje supera cierto umbral (> 1%), sugiere mayor posibilidad de enlaces disulfuro o respuesta a estrés; si es menor, apunta más a un entorno intracelular o a organismos mesófilos comunes --> grupos tiol (-SH) reducidos.
+
+2. Porcentaje de aminoácidos hidrofóbicos en el extremo N-terminal (destino celular, parecido a SignalP):
+
+Toma los primeros 25 aminoácidos de la primera proteína del archivo y ve qué proporción son residuos hidrofóbicos (L, I, V). Es una aproximación composicional inspirada en cómo funcionan predictores como SignalP para notar regiones hidrofóbicas al inicio.
+
+3. Balance electrostático y carga neta del proteoma:
+
+Resta los residuos cargados negativamente (D, E) a los positivamente cargados (K, R, H). Si sale positivo, hay sesgo catiónico (posible afinidad hacia moléculas cargadas negativamente como ácidos nucleicos); si sale negativo, sesgo aniónico (mayor solubilidad en agua).
 
 
 **Script 2: `proteospy.sh`** compara **varios** proteomas y hace tres análisis:
-1. Fragmentos de 7 aminoácidos (7-mers) exclusivos de cada muestra.
+1. Fragmentos de 7 aminoácidos (7-mers) exclusivos de cada muestra:
+
+Corta cada proteína en secuencias de 7 aminoácidos y revisa cuáles aparecen en una sola cepa y no en las demás. Sirve detectar diferencias locales (cambios puntuales) de forma parecida a cómo BLASTp busca coincidencias cortas iniciales, pero sin hacer alineamientos.
+
 2. Proteínas completas compartidas por todas las muestras.
+
+Mira las proteínas enteras y cuenta cuáles aparecen exactamente iguales en todas las muestras comparadas. Como pide identidad 100% de toda la secuencia, si una proteína cambia aunque sea en un aminoácido, ya no entra aquí.
+
 3. Proteínas completas exclusivas de cada muestra.
+
+Identifica las proteínas completas que aparecen en una sola muestra y no en las otras.
 
 Se usan tres cepas de *E. coli*:
 - **K-12:** cepa de laboratorio, no patógena.
-- **Sakai (O157:H7):** cepa patógena que causa diarrea sanguinolenta y síndrome urémico hemolítico.
+- **Sakai (O157:H7):** cepa patógena que causa diarrea sanguinolenta y síndrome urémico hemolítico (daño de vasos sanguíneos)
 - **Nissle 1917:** cepa probiótica intestinal.
 
 **Importante**: Los resultados son hipótesis basadas en la composición del o los archivos .faa, no se están evaluando otros factores importantes como la estructura tridimencional, dominios específicos o variaciones de pH.
@@ -49,16 +65,16 @@ bash -n proteospy.sh
 Recibe un archivo `.faa` como argumento:
 
 ```bash
-bash proteosnitch.sh E.coli_k-12_AA.faa
+bash proteosnitch.sh archivo.faa
 ```
 
-**Análisis 1: cisteínas.** Cuenta las cisteínas (C) y calcula su porcentaje respecto al total de aminoácidos:
+**Análisis 1: cisteínas.** Cuenta las cisteínas (C) y calcula su porcentaje respecto al total de aminoácidos [1]:
 
 ```
 % C = (total de C / total de aminoácidos) x 100
 ```
 
-Si el resultado es menor o igual a 1.5 % el diagnóstico es ambiente intracelular reductor; si es mayor, posibles puentes disulfuro y protección frente al estrés.
+Si el resultado es menor o igual a 1% el diagnóstico es ambiente intracelular reductor; si es mayor, posibles puentes disulfuro y protección frente al estrés.
 
 **Análisis 2: extremo N-terminal.** Toma los primeros 25 aminoácidos con `${SEQ_TOTAL:0:25}`, cuenta los hidrofóbicos L, I y V, y calcula su porcentaje [3]:
 
@@ -128,13 +144,13 @@ Ejemplo:
 MKRISTTITTTITITTGNGAG
 ```
 
-A diferencia de `.fna` o `.ffn`, el `.faa` contiene el producto final de la expresión génica (las proteínas), por eso sirve para calcular propiedades como la carga neta.
+Como es mencionado al inicio, .faa contiene el producto final de la expresión génica (las proteínas), por eso sirve para calcular propiedades como la carga neta.
 
 ## Salida
 
-**Script 1** crea el archivo `reporte_proteoseeker.txt` en la carpeta donde se ejecuta y lo muestra en pantalla. Tiene las métricas iniciales (número de proteínas y de aminoácidos) y el resultado y diagnóstico de los tres análisis.
+**Script 1** crea el archivo `reporte_proteosnitch.txt` en la carpeta donde se ejecuta y lo muestra en pantalla. Tiene las métricas iniciales (número de proteínas y de aminoácidos) y el resultado y diagnóstico de los tres análisis.
 
-**Script 2** crea la carpeta `resultados_proteobarcode/` con:
+**Script 2** crea la carpeta `resultados_proteospy/` con:
 - `reporte_proteospy.txt`: reporte final, también se muestra en pantalla.
 - `<muestra>.completas.txt`: secuencias completas distintas de cada muestra.
 - `<muestra>.7mers_unicos.txt`: 7-mers distintos de cada muestra.
@@ -152,10 +168,9 @@ TF_Grupo5/
 ├── README.md
 ├── proteosnitch.sh
 ├── proteospy.sh
-└── datos/
-    ├── E.coli_k-12_AA.faa
-    ├── E.coli_sakai_(patogena)_AA.faa
-    └── E.coli_nissle_(probiotica)_AA.faa
+├── E.coli_k-12_AA.faa
+├── E.coli_sakai_(patogena)_AA.faa
+└── E.coli_nissle_(probiotica)_AA.faa
 ```
 
 ## Ejemplo de ejecución
@@ -163,7 +178,7 @@ TF_Grupo5/
 ### Script 1
 
 ```bash
-bash proteosnitch.sh datos/E.coli_k-12_AA.faa
+bash proteosnitch.sh E.coli_k-12_AA.faa
 ```
 
 ```
@@ -174,7 +189,7 @@ Total aminoacidos : 1330036
 
 ESTABILIDAD Y CISTEÍNAS
 Cisteinas totales : 15470 (1% del proteoma)
-Diagnostico       : <= 1.5% -> Ambiente intracelular
+Diagnostico       : <= 1% -> Ambiente intracelular
 
 DESTINO N-TERMINAL
 Proteina evaluada : >AAC73112.1 thr operon leader peptide [Escherichia coli ...]
@@ -187,16 +202,15 @@ Carga neta        : 17242 (1%)
 Diagnostico       : Sesgo cationico (+) -> Posible afinidad a acidos nucleicos
 ```
 
-Se muestra sin las líneas decorativas del reporte. El proteoma de K-12 tiene 1.16 % de cisteínas, por debajo de 1.5 %, lo que es normal en un proteoma con muchas proteínas citoplasmáticas. La carga neta es positiva, así que hay un ligero sesgo catiónico.
 
 ### Script 2
 
 ```bash
-cd datos
-bash ../proteospy.sh
+cd TF_Grupo5
+./proteospy.sh
 ```
 
-Ejemplo con tres archivos de prueba pequeños (8 proteínas):
+Ejemplo con los tres archivos de E.coli:
 
 ```
 Archivos analizados : 3
