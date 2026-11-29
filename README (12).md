@@ -45,7 +45,7 @@ bash -n proteospy.sh
 Recibe un archivo `.faa` como argumento:
 
 ```bash
-bash proteosnitch.sh datos/E.coli_k-12_AA.faa
+bash proteosnitch.sh E.coli_k-12_AA.faa
 ```
 
 **Análisis 1: cisteínas.** Cuenta las cisteínas (C) y calcula su porcentaje respecto al total de aminoácidos:
@@ -62,7 +62,7 @@ Si el resultado es menor o igual a 1.5 % el diagnóstico es ambiente intracelula
 % hidrofóbicos = (L + I + V en los primeros 25 aa / 25) x 100
 ```
 
-Si es mayor a 30 % es una posible proteína de membrana o señal; si es menor o igual, tiene menor proporción hidrofóbica N-terminal.
+Si es mayor a 30 % es una posible proteína de membrana o señal; sin embargo, si es menor o igual, tiene menor proporción hidrofóbica N-terminal.
 
 **Análisis 3: carga neta.** Cuenta los aminoácidos positivos (K, R, H) y los negativos (D, E) [4,5,6]:
 
@@ -71,7 +71,7 @@ carga neta = total(K, R, H) - total(D, E)
 carga neta (%) = (carga neta / total de aminoácidos) x 100
 ```
 
-Si la carga neta es positiva hay sesgo catiónico (posible afinidad por ácidos nucleicos); si es negativa, sesgo aniónico (mayor solubilidad); si es cero, balance neutro.
+Si la carga neta es positiva hay un sesgo catiónico que indica una posible afinidad por ácidos nucleicos; si es negativa, hay un sesgo aniónico que indica mayor solubilidad; si es cero, hay un balance neutro.
 
 ### Script 2: proteospy.sh
 
