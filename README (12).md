@@ -30,6 +30,7 @@ Se usan tres cepas de *E. coli*:
 
 - Linux con Bash 4.3 o superior [1,2].
 - Los comandos `awk`, `sed`, `grep`, `sort`, `uniq`, `wc` y `tr`, que ya vienen instalados en Linux.
+- Dar permisos de ejecución a los scripts (chmod +x script.sh)
 
 Para revisar la sintaxis de los scripts:
 
@@ -75,11 +76,11 @@ Si la carga neta es positiva hay un sesgo catiónico que indica una posible afin
 
 ### Script 2: proteospy.sh
 
-No recibe argumentos. Procesa todos los archivos `.faa` de la carpeta donde se ejecuta, así que hay que entrar primero a `datos/`:
+No recibe argumentos. Procesa todos los archivos `.faa` de la carpeta donde se ejecuta, así que hay que entrar primero a la carpeta con los archivos (TF_Grupo5):
 
 ```bash
-cd datos
-bash ../proteospy.sh
+cd TF_Grupo5
+./proteospy.sh
 ```
 
 Los nombres de los archivos tienen paréntesis, por ejemplo `E.coli_sakai_(patogena)_AA.faa`. En la terminal hay que escribirlos entre comillas:
@@ -112,7 +113,7 @@ En los dos últimos análisis se compara la secuencia completa y exacta: si dos 
 
 ## Entrada
 
-Archivos `.faa` guardados en la carpeta `datos/`:
+Archivos `.faa` guardados en la carpeta `TF_Grupo5/`:
 
 - `E.coli_k-12_AA.faa`
 - `E.coli_sakai_(patogena)_AA.faa`
