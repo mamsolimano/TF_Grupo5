@@ -83,15 +83,10 @@ cd TF_Grupo5
 ./proteospy.sh
 ```
 
-Los nombres de los archivos tienen paréntesis, por ejemplo `E.coli_sakai_(patogena)_AA.faa`. En la terminal hay que escribirlos entre comillas:
 
-```bash
-ls -l "datos/E.coli_sakai_(patogena)_AA.faa"
-```
+Dentro del script se usa `ARCHIVOS=(./*.faa)` y se recorre con `for arch in "${ARCHIVOS[@]}"`.
 
-Dentro del script se usa `ARCHIVOS=(./*.faa)` y se recorre con `for arch in "${ARCHIVOS[@]}"`, siempre con comillas, así que no hay problema con esos nombres.
-
-**Análisis 1: 7-mers exclusivos.** Con `awk` y un `for` se sacan todos los fragmentos de 7 aminoácidos de cada proteína, avanzando una posición cada vez. Con `sort -u` se quitan los repetidos. Luego se buscan los 7-mers que aparecen en más de una muestra (`sort` y `uniq -c`) y con `grep -F -x -v -f` se descartan; los que quedan son exclusivos de la muestra [7]:
+**Análisis 1: 7-mers exclusivos.** Con `awk` y un `for` se sacan todos los fragmentos de 7 aminoácidos de cada proteína, avanzando una posición cada vez. Con `sort -u` se quitan los repetidos. Luego se buscan los 7-mers que aparecen en más de una muestra (`sort` y `uniq -c`) y con `grep -F -x -v -f` se descartan; los que quedan son exclusivos de la muestra:
 
 ```
 % exclusividad = (7-mers exclusivos / 7-mers distintos de la muestra) x 100
@@ -116,8 +111,8 @@ En los dos últimos análisis se compara la secuencia completa y exacta: si dos 
 Archivos `.faa` guardados en la carpeta `TF_Grupo5/`:
 
 - `E.coli_k-12_AA.faa`
-- `E.coli_sakai_(patogena)_AA.faa`
-- `E.coli_nissle_(probiotica)_AA.faa`
+- `E.coli_sakai_patogena_AA.faa`
+- `E.coli_nissle_probiotica_AA.faa`
 
 Un archivo `.faa` es un FASTA con las proteínas de un organismo. Cada proteína tiene:
 - **Una línea de cabecera** que empieza con `>` e incluye el identificador, la descripción y el organismo.
