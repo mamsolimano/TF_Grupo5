@@ -14,36 +14,39 @@ El proteoma es el conjunto de proteínas de un organismo, es decir, el producto 
 **Script 1: `proteosnitch.sh`** analiza **un** proteoma y hace tres análisis:
 ```
 1. Porcentaje de cisteínas (estabilidad estructural):
-
-Cuenta cuántas cisteínas hay respecto al total de aminoácidos. Si el porcentaje supera cierto umbral (> 1%), sugiere mayor posibilidad de enlaces disulfuro o respuesta a estrés; si es menor, apunta más a un entorno intracelular o a organismos mesófilos comunes --> grupos tiol (-SH) reducidos.
 ```
+Cuenta cuántas cisteínas hay respecto al total de aminoácidos. Si el porcentaje supera cierto umbral (> 1%), sugiere mayor posibilidad de enlaces disulfuro o respuesta a estrés; si es menor, apunta más a un entorno intracelular o a organismos mesófilos comunes --> grupos tiol (-SH) reducidos.
+
 ```
 2. Porcentaje de aminoácidos hidrofóbicos en el extremo N-terminal (destino celular, parecido a SignalP):
-
-Toma los primeros 25 aminoácidos de la primera proteína del archivo y ve qué proporción son residuos hidrofóbicos (L, I, V). Es una aproximación composicional inspirada en cómo funcionan predictores como SignalP para notar regiones hidrofóbicas al inicio.
 ```
+Toma los primeros 25 aminoácidos de la primera proteína del archivo y ve qué proporción son residuos hidrofóbicos (L, I, V). Es una aproximación composicional inspirada en cómo funcionan predictores como SignalP para notar regiones hidrofóbicas al inicio.
+
 ```
 3. Balance electrostático y carga neta del proteoma:
+```
 
 Resta los residuos cargados negativamente (D, E) a los positivamente cargados (K, R, H). Si sale positivo, hay sesgo catiónico (posible afinidad hacia moléculas cargadas negativamente como ácidos nucleicos); si sale negativo, sesgo aniónico (mayor solubilidad en agua).
-```
+
 
 **Script 2: `proteospy.sh`** compara **varios** proteomas y hace tres análisis:
 ```
 1. Fragmentos de 7 aminoácidos (7-mers) exclusivos de cada muestra:
-
-Corta cada proteína en secuencias de 7 aminoácidos y revisa cuáles aparecen en una sola cepa y no en las demás. Sirve detectar diferencias locales (cambios puntuales) de forma parecida a cómo BLASTp busca coincidencias cortas iniciales, pero sin hacer alineamientos.
 ```
+Corta cada proteína en secuencias de 7 aminoácidos y revisa cuáles aparecen en una sola cepa y no en las demás. Sirve detectar diferencias locales (cambios puntuales) de forma parecida a cómo BLASTp busca coincidencias cortas iniciales, pero sin hacer alineamientos.
+
 ```
 2. Proteínas completas compartidas por todas las muestras.
+```
 
 Mira las proteínas enteras y cuenta cuáles aparecen exactamente iguales en todas las muestras comparadas. Como pide identidad 100% de toda la secuencia, si una proteína cambia aunque sea en un aminoácido, ya no entra aquí.
-```
+
 ```
 3. Proteínas completas exclusivas de cada muestra.
+```
 
 Identifica las proteínas completas que aparecen en una sola muestra y no en las otras.
-```
+
 
 Se usan tres cepas de *E. coli*:
 - **K-12:** cepa de laboratorio, no patógena.
