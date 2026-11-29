@@ -210,8 +210,8 @@ Diagnostico       : Sesgo cationico (+) -> Posible afinidad a acidos nucleicos
 ### Script 2
 
 ```bash
-cd datos
-bash ../proteospy.sh
+cd TF_Grupo5
+./proteospy.sh
 ```
 
 Ejemplo con los tres proteomas de *E. coli* (K-12, Nissle y Sakai):
