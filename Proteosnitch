@@ -1,9 +1,9 @@
 #!/bin/bash
-# Proteoseeker.sh
+# proteosnitch.sh
 # Autores: Macarena Muñoz y Adriano Gomez
-# Uso: bash Proteoseeker.sh archivo.faa
+# Uso: bash proteosnitch.sh archivo.faa
 
-mkdir -p resultados_proteoseeker
+mkdir -p resultados_proteosnitch
 
 #-----------------------------------------------------------
 # Variables compartidas y Validación del archivo de entrada
@@ -41,10 +41,9 @@ TOTAL_AA=${#SEQ_TOTAL}
 # Objetivo: Calcular el % de cisteínas global
 
 TOTAL_C=$(echo -n "$SEQ_TOTAL" | grep -o "C" | wc -l)
-PCT_C=$(echo "scale=2; ($TOTAL_C * 100) / $TOTAL_AA" | bc)
+PCT_C=$(( (TOTAL_C * 100) / TOTAL_AA ))
 
-
-if [ "$(echo "$PCT_C > 1.5" | bc)" -eq 1 ]
+if [ "$PCT_C" -gt 1 ]
 then
     DIAG_CYS="> 1.5% -> Posibles puentes disulfuro y proteccion a estres"
 else
@@ -58,14 +57,13 @@ fi
 #------------------------------------------------------------------
 # Objetivo: Evaluar potenciales proteínas de membrana
 
+CAB_PRIMERA=$(grep "^>" "$ARCHIVO" | head -n 1)
 NTERM="${SEQ_TOTAL:0:25}"
 LARGO_NTERM=${#NTERM}
 TOTAL_LIV=$(echo -n "$NTERM" | grep -o "[LIV]" | wc -l)
-PCT_LIV=$(echo "scale=2; ($TOTAL_LIV * 100) / $LARGO_NTERM" | bc)
+PCT_LIV=$(( (TOTAL_LIV * 100) / LARGO_NTERM ))
 
-ENTERO_LIV=${PCT_LIV%.*}
-
-if [ "$ENTERO_LIV" -gt 30 ]
+if [ "$PCT_LIV" -gt 30 ]
 then
     DIAG_MEM="> 30% -> Potencial proteina de membrana / senal"
 else
@@ -82,7 +80,7 @@ echo ""
 TOTAL_KRH=$(echo -n "$SEQ_TOTAL" | grep -o "[KRH]" | wc -l)
 TOTAL_DE=$(echo -n "$SEQ_TOTAL" | grep -o "[DE]" | wc -l)
 DIF_CARGA=$((TOTAL_KRH - TOTAL_DE))
-CARGA_PCT=$(echo "scale=2; ($DIF_CARGA * 100) / $TOTAL_AA" | bc)
+CARGA_PCT=$(( (DIF_CARGA * 100) / TOTAL_AA ))
 
 if [ "$DIF_CARGA" -gt 0 ]
 then
@@ -122,6 +120,7 @@ Diagnostico       : $DIAG_CYS
             DESTINO N-TERMINAL
 ==========================================
 
+Proteina evaluada : $CAB_PRIMERA
 Residuos L,I,V    : $TOTAL_LIV / $LARGO_NTERM ($PCT_LIV%)
 Diagnostico       : $DIAG_MEM
 
