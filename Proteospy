@@ -159,15 +159,7 @@ Total aminoacidos   : $TOTAL_AA
 ==============================================
    ANÁLISIS 1: 7-MERS EXCLUSIVOS POR MUESTRA
 ==============================================
-
-EOF
-
-for LINEA in "${RES_A1[@]}"
-do
-    echo "$LINEA" >> $REPORTE
-done
-
-cat >> $REPORTE << EOF
+$RES_A1
 
 
 ==============================================
@@ -180,13 +172,11 @@ Presentes en todas ($NUM_MUESTRAS muestras): $N_COMP / $TOT_COMP secuencias dist
 ==============================================
   ANÁLISIS 3: PROTEÍNAS COMPLETAS EXCLUSIVAS
 ==============================================
+$RES_A3
 
+========================================================================================================================
 EOF
-
-for LINEA in "${RES_A3[@]}"
-do
-    echo "$LINEA" >> $REPORTE
-done
+cat $REPORTE
 
 echo "" >> $REPORTE
 echo "========================================================================================================================" >> $REPORTE
