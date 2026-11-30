@@ -12,7 +12,7 @@ mkdir -p resultados_proteosnitch
 ARCHIVO="$1"
 FECHA=$(date +"%Y-%m-%d %H:%M:%S")
 USUARIO=$(whoami)
-REPORTE="reporte_proteoseeker.txt"
+REPORTE="reporte_proteosnitch.txt"
 
 
 if [ $# -lt 1 ]
@@ -45,9 +45,9 @@ PCT_C=$(( (TOTAL_C * 100) / TOTAL_AA ))
 
 if [ "$PCT_C" -gt 1 ]
 then
-    DIAG_CYS="> 1.5% -> Posibles puentes disulfuro y proteccion a estres"
+    DIAG_CYS="> 1% -> Posibles puentes disulfuro y proteccion a estres"
 else
-    DIAG_CYS="<= 1.5% -> Ambiente intracelular"
+    DIAG_CYS="<= 1% -> Ambiente intracelular"
 fi
 
 
