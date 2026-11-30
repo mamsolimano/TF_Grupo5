@@ -1,0 +1,194 @@
+#!/bin/bash
+# proteospy.sh
+# Autores: Macarena Muñoz y Adriano Gomez
+# Uso: bash proteospy.sh (ejecutar dentro de la carpeta con archivos .faa)
+
+#-----------------------------------------------------------
+# Variables compartidas y Validación de archivos de entrada
+#-----------------------------------------------------------
+
+FECHA=$(date +"%Y-%m-%d %H:%M:%S")
+USUARIO=$(whoami)
+REPORTE="reporte_proteospy.txt"
+
+NUM_MUESTRAS=0
+MUESTRAS=()
+SEQS_MUESTRA=()
+TOTAL_PROT=0
+TOTAL_AA=0
+
+for ARCH in ./*.faa
+do
+    if [ ! -f "$ARCH" ]
+    then
+        echo "Error: No se encontraron archivos .faa en la carpeta actual."
+        exit 1
+    elif [ ! -s "$ARCH" ]
+    then
+        echo "Error: El archivo '$ARCH' esta vacio."
+        exit 1
+    elif [ ! -r "$ARCH" ]
+    then
+        echo "Error: El archivo '$ARCH' no se puede leer."
+        exit 1
+    fi
+
+    NOMBRE=$(basename "$ARCH" .faa)
+    MUESTRAS+=("$NOMBRE")
+    NUM_MUESTRAS=$((NUM_MUESTRAS + 1))
+
+    # Cada proteína se une en una sola línea (en mayúsculas) y se guarda en un arreglo
+    SEQS_MUESTRA+=("$(tr -d '\r' < "$ARCH" | awk '/^>/ { if (SEQ != "") print SEQ; SEQ = ""; next } { SEQ = SEQ $0 } END { if (SEQ != "") print SEQ }' | tr 'a-z' 'A-Z')")
+
+    # Métricas iniciales (se suman los valores de todas las muestras)
+    N_PROT=$(grep -c "^>" "$ARCH")
+    N_AA=$(grep -v "^>" "$ARCH" | tr -d '\r\n' | wc -c)
+    TOTAL_PROT=$((TOTAL_PROT + N_PROT))
+    TOTAL_AA=$((TOTAL_AA + N_AA))
+done
+
+if [ "$NUM_MUESTRAS" -lt 2 ]
+then
+    echo "Error: Se necesitan al menos dos archivos .faa para comparar."
+    exit 1
+fi
+
+
+#-----------------------------------------------------------
+# Análisis 1: 7-mers exclusivos por muestra
+#-----------------------------------------------------------
+# Objetivo: Cortar cada proteína en fragmentos de 7 aminoácidos
+# y contar cuáles aparecen en una sola muestra
+
+SIETEMERS_MUESTRA=()
+
+for I in "${!MUESTRAS[@]}"
+do
+    # Todos los 7-mers de la muestra, sin repetir
+    SIETEMERS=$(echo "${SEQS_MUESTRA[$I]}" | awk '{ for (POS = 1; POS <= length($0) - 6; POS++) print substr($0, POS, 7) }' | sort -u)
+    SIETEMERS_MUESTRA+=("$SIETEMERS")
+done
+
+# Como cada muestra no repite 7-mers, si un 7-mer aparece 1 sola vez
+# en el conjunto, es exclusivo de una muestra
+EXCLUSIVOS_7MERS=$(for LISTA in "${SIETEMERS_MUESTRA[@]}"; do echo "$LISTA"; done | sort | uniq -c | awk '$1 == 1 {print $2}')
+
+RES_A1=()
+for I in "${!MUESTRAS[@]}"
+do
+    TOT_7=$(echo "${SIETEMERS_MUESTRA[$I]}" | grep -c ".")
+    # Los 7-mers que están en la muestra Y en la lista de exclusivos salen repetidos (uniq -d)
+    EXC_7=$( (echo "${SIETEMERS_MUESTRA[$I]}"; echo "$EXCLUSIVOS_7MERS") | sort | uniq -d | wc -l)
+    PCT_7=0
+    if [ "$TOT_7" -gt 0 ]
+    then
+        PCT_7=$(( (EXC_7 * 100) / TOT_7 ))
+    fi
+    RES_A1+=("Muestra: ${MUESTRAS[$I]} | Distintos: $TOT_7 | Exclusivos: $EXC_7 ($PCT_7%)")
+done
+
+
+#-----------------------------------------------------------
+# Análisis 2: Proteínas completas compartidas
+#-----------------------------------------------------------
+# Objetivo: Contar proteínas idénticas presentes en todas las muestras
+
+COMPLETAS_MUESTRA=()
+
+for I in "${!MUESTRAS[@]}"
+do
+    # Proteínas completas de la muestra, sin repetir
+    COMPLETAS=$(echo "${SEQS_MUESTRA[$I]}" | sort -u)
+    COMPLETAS_MUESTRA+=("$COMPLETAS")
+done
+
+# Cuántas muestras tienen cada proteína (uniq -c pone el conteo al inicio)
+CONTEO_COMPLETAS=$(for LISTA in "${COMPLETAS_MUESTRA[@]}"; do echo "$LISTA"; done | sort | uniq -c)
+
+TOT_COMP=$(echo "$CONTEO_COMPLETAS" | grep -c ".")
+N_COMP=$(echo "$CONTEO_COMPLETAS" | awk -v N="$NUM_MUESTRAS" '$1 == N' | wc -l)
+PCT_COMP=0
+if [ "$TOT_COMP" -gt 0 ]
+then
+    PCT_COMP=$(( (N_COMP * 100) / TOT_COMP ))
+fi
+
+
+#-----------------------------------------------------------
+# Análisis 3: Proteínas completas exclusivas por muestra
+#-----------------------------------------------------------
+# Objetivo: Contar proteínas idénticas presentes en una sola muestra
+
+# Las que aparecen 1 sola vez en el conjunto son exclusivas de una muestra
+EXCLUSIVAS_PROT=$(echo "$CONTEO_COMPLETAS" | awk '$1 == 1 {print $2}')
+
+RES_A3=()
+for I in "${!MUESTRAS[@]}"
+do
+    TOT_M=$(echo "${COMPLETAS_MUESTRA[$I]}" | grep -c ".")
+    EXC_M=$( (echo "${COMPLETAS_MUESTRA[$I]}"; echo "$EXCLUSIVAS_PROT") | sort | uniq -d | wc -l)
+    PCT_M=0
+    if [ "$TOT_M" -gt 0 ]
+    then
+        PCT_M=$(( (EXC_M * 100) / TOT_M ))
+    fi
+    RES_A3+=("Muestra: ${MUESTRAS[$I]} | Distintas: $TOT_M | Exclusivas: $EXC_M ($PCT_M%)")
+done
+
+
+#-----------------------------------------------------------
+# Generación del reporte
+#-----------------------------------------------------------
+
+cat > $REPORTE << EOF
+========================================================================================================================
+                         R          E          P          O          R          T          E
+========================================================================================================================
+
+
+==============================================
+              Métricas iniciales
+==============================================
+
+Archivos analizados : $NUM_MUESTRAS
+Usuario / Fecha     : $USUARIO | $FECHA
+Total proteinas     : $TOTAL_PROT
+Total aminoacidos   : $TOTAL_AA
+
+
+==============================================
+   ANÁLISIS 1: 7-MERS EXCLUSIVOS POR MUESTRA
+==============================================
+
+EOF
+
+for LINEA in "${RES_A1[@]}"
+do
+    echo "$LINEA" >> $REPORTE
+done
+
+cat >> $REPORTE << EOF
+
+
+==============================================
+  ANÁLISIS 2: PROTEÍNAS COMPLETAS COMPARTIDAS
+==============================================
+
+Presentes en todas ($NUM_MUESTRAS muestras): $N_COMP / $TOT_COMP secuencias distintas ($PCT_COMP%)
+
+
+==============================================
+  ANÁLISIS 3: PROTEÍNAS COMPLETAS EXCLUSIVAS
+==============================================
+
+EOF
+
+for LINEA in "${RES_A3[@]}"
+do
+    echo "$LINEA" >> $REPORTE
+done
+
+echo "" >> $REPORTE
+echo "========================================================================================================================" >> $REPORTE
+
+cat $REPORTE
