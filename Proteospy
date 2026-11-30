@@ -4,15 +4,12 @@
 # Uso: bash proteospy.sh (ejecutar dentro de la carpeta con archivos .faa)
 
 #-----------------------------------------------------------
-# Variables compartidas y Validación de archivos de entrada
+# Validación de archivos de entrada y métricas iniciales
 #-----------------------------------------------------------
 
 FECHA=$(date +"%Y-%m-%d %H:%M:%S")
 USUARIO=$(whoami)
-CARPETA_SALIDA="resultados_proteobarcode"
-REPORTE="$CARPETA_SALIDA/reporte_proteospy.txt"
-
-mkdir -p "$CARPETA_SALIDA"
+REPORTE="reporte_proteospy.txt"
 
 ARCHIVOS=(./*.faa)
 NUM_MUESTRAS=0
@@ -47,65 +44,110 @@ fi
 
 TOTAL_PROT=0
 TOTAL_AA=0
+SEQS_MUESTRA=()
+COMPLETAS_MUESTRA=()
 
-# Limpiar cada archivo y extraer secuencias completas y 7-mers únicos
 for muestra in "${MUESTRAS[@]}"
 do
     arch="./$muestra.faa"
 
     # Unir cada proteína en una sola línea en mayúsculas y quitar asterisco final
-    tr -d '\r' < "$arch" | awk '
+    seqs=$(tr -d '\r' < "$arch" | awk '
         /^>/ { if (seq != "") print seq; seq = ""; next }
         { seq = seq $0 }
         END { if (seq != "") print seq }
-    ' | tr 'a-z' 'A-Z' | sed 's/\*$//' > "$CARPETA_SALIDA/$muestra.seqs.tmp"
+    ' | tr 'a-z' 'A-Z' | sed 's/\*$//')
 
-    n_prot=$(wc -l < "$CARPETA_SALIDA/$muestra.seqs.tmp")
-    n_aa=$(tr -d '\n' < "$CARPETA_SALIDA/$muestra.seqs.tmp" | wc -c)
+    n_prot=$(printf "%s\n" "$seqs" | grep -c ".")
+    n_aa=$(printf "%s" "$seqs" | tr -d '\n' | wc -c)
     TOTAL_PROT=$((TOTAL_PROT + n_prot))
     TOTAL_AA=$((TOTAL_AA + n_aa))
 
-    # Secuencias completas únicas de esta muestra
-    LC_ALL=C sort -u "$CARPETA_SALIDA/$muestra.seqs.tmp" > "$CARPETA_SALIDA/$muestra.completas.txt"
+    SEQS_MUESTRA+=("$seqs")
+    COMPLETAS_MUESTRA+=("$(printf "%s\n" "$seqs" | sort -u)")
+done
 
-    # Extraer fragmentos de 7 aminoácidos (7-mers) únicos de esta muestra (rápido)
-    awk '
+#-----------------------------------------------------------
+# Análisis 1: Fragmentos exclusivos de siete aminoácidos
+#-----------------------------------------------------------
+# Objetivo: Extraer 7-mers únicos por muestra y contar los exclusivos
+
+SIETEMERS_MUESTRA=()
+TODOS_7MERS=""
+
+for i in "${!MUESTRAS[@]}"
+do
+    sietemers=$(printf "%s\n" "${SEQS_MUESTRA[$i]}" | awk '
         {
             largo = length($0)
-            for (i = 1; i <= largo - 6; i++) {
-                print substr($0, i, 7)
+            for (pos = 1; pos <= largo - 6; pos++) {
+                print substr($0, pos, 7)
             }
         }
-    ' "$CARPETA_SALIDA/$muestra.seqs.tmp" | LC_ALL=C sort -u > "$CARPETA_SALIDA/$muestra.7mers_unicos.txt"
+    ' | sort -u)
 
-    rm -f "$CARPETA_SALIDA/$muestra.seqs.tmp"
+    SIETEMERS_MUESTRA+=("$sietemers")
+    TODOS_7MERS+="$sietemers"$'\n'
+done
+
+REPETIDOS_7MERS=$(printf "%s" "$TODOS_7MERS" | grep -v "^$" | sort | uniq -c | awk '$1 > 1 {print $2}')
+
+EXCLUSIVOS_7MERS=()
+for i in "${!MUESTRAS[@]}"
+do
+    if [ -n "$REPETIDOS_7MERS" ]
+    then
+        exc=$(printf "%s\n" "${SIETEMERS_MUESTRA[$i]}" | awk 'NR==FNR {rep[$0]=1; next} !($0 in rep)' <(printf "%s\n" "$REPETIDOS_7MERS") -)
+    else
+        exc="${SIETEMERS_MUESTRA[$i]}"
+    fi
+    EXCLUSIVOS_7MERS+=("$exc")
 done
 
 #-----------------------------------------------------------
-# Análisis 1: 7-mers exclusivos por muestra
+# Análisis 2: Secuencias proteicas completas compartidas
 #-----------------------------------------------------------
-# Objetivo: Identificar fragmentos de 7 aa presentes en una sola muestra
+# Objetivo: Identificar proteínas completas idénticas presentes en todos los proteomas
 
-LC_ALL=C sort "$CARPETA_SALIDA"/*.7mers_unicos.txt | LC_ALL=C uniq -c | awk '$1 > 1 {print $2}' > "$CARPETA_SALIDA/7mers_repetidos.txt"
-
-for muestra in "${MUESTRAS[@]}"
+TODAS_COMPLETAS=""
+for i in "${!MUESTRAS[@]}"
 do
-    LC_ALL=C grep -F -x -v -f "$CARPETA_SALIDA/7mers_repetidos.txt" "$CARPETA_SALIDA/$muestra.7mers_unicos.txt" > "$CARPETA_SALIDA/$muestra.7mers_exclusivos.txt" || true
+    TODAS_COMPLETAS+="${COMPLETAS_MUESTRA[$i]}"$'\n'
 done
 
+CONTEO_COMPLETAS=$(printf "%s" "$TODAS_COMPLETAS" | grep -v "^$" | sort | uniq -c)
+COMPARTIDAS_TODAS=$(printf "%s\n" "$CONTEO_COMPLETAS" | awk -v n="$NUM_MUESTRAS" '$1 == n {print $2}')
+
+tot_comp=$(printf "%s\n" "$CONTEO_COMPLETAS" | grep -c "." || true)
+n_comp=0
+if [ -n "$COMPARTIDAS_TODAS" ]
+then
+    n_comp=$(printf "%s\n" "$COMPARTIDAS_TODAS" | grep -c ".")
+fi
+
+pct_comp=0
+if [ "$tot_comp" -gt 0 ]
+then
+    pct_comp=$(( (n_comp * 100) / tot_comp ))
+fi
+
 #-----------------------------------------------------------
-# Análisis 2 y 3: Secuencias completas compartidas y exclusivas
+# Análisis 3: Secuencias proteicas completas exclusivas
 #-----------------------------------------------------------
-# Objetivo: Comparar proteínas completas idénticas entre muestras
+# Objetivo: Identificar proteínas completas idénticas presentes en un solo proteoma
 
-LC_ALL=C sort "$CARPETA_SALIDA"/*.completas.txt | LC_ALL=C uniq -c > "$CARPETA_SALIDA/conteo_completas.txt"
+EXCLUSIVAS_GLOBAL=$(printf "%s\n" "$CONTEO_COMPLETAS" | awk '$1 == 1 {print $2}')
 
-awk -v n="$NUM_MUESTRAS" '$1 == n {print $2}' "$CARPETA_SALIDA/conteo_completas.txt" > "$CARPETA_SALIDA/compartidas_todas.txt"
-awk '$1 == 1 {print $2}' "$CARPETA_SALIDA/conteo_completas.txt" > "$CARPETA_SALIDA/exclusivas_global.txt"
-
-for muestra in "${MUESTRAS[@]}"
+EXCLUSIVAS_COMPLETAS=()
+for i in "${!MUESTRAS[@]}"
 do
-    LC_ALL=C grep -F -x -f "$CARPETA_SALIDA/exclusivas_global.txt" "$CARPETA_SALIDA/$muestra.completas.txt" > "$CARPETA_SALIDA/$muestra.completas_exclusivas.txt" || true
+    if [ -n "$EXCLUSIVAS_GLOBAL" ]
+    then
+        exc_m=$(printf "%s\n" "${COMPLETAS_MUESTRA[$i]}" | awk 'NR==FNR {uni[$0]=1; next} ($0 in uni)' <(printf "%s\n" "$EXCLUSIVAS_GLOBAL") -)
+    else
+        exc_m=""
+    fi
+    EXCLUSIVAS_COMPLETAS+=("$exc_m")
 done
 
 #-----------------------------------------------------------
@@ -133,10 +175,11 @@ Total aminoacidos   : $TOTAL_AA
 ==============================================
 EOF
 
-for muestra in "${MUESTRAS[@]}"
+for i in "${!MUESTRAS[@]}"
 do
-    tot_7=$(wc -l < "$CARPETA_SALIDA/$muestra.7mers_unicos.txt")
-    exc_7=$(wc -l < "$CARPETA_SALIDA/$muestra.7mers_exclusivos.txt")
+    muestra="${MUESTRAS[$i]}"
+    tot_7=$(printf "%s\n" "${SIETEMERS_MUESTRA[$i]}" | grep -c "." || true)
+    exc_7=$(printf "%s\n" "${EXCLUSIVOS_7MERS[$i]}" | grep -c "." || true)
     pct_7=0
     if [ "$tot_7" -gt 0 ]
     then
@@ -151,19 +194,8 @@ cat >> "$REPORTE" << EOF
 ==============================================
   ANÁLISIS 2: PROTEÍNAS COMPLETAS COMPARTIDAS
 ==============================================
-EOF
 
-tot_comp=$(wc -l < "$CARPETA_SALIDA/conteo_completas.txt")
-n_comp=$(wc -l < "$CARPETA_SALIDA/compartidas_todas.txt")
-pct_comp=0
-if [ "$tot_comp" -gt 0 ]
-then
-    pct_comp=$(( (n_comp * 100) / tot_comp ))
-fi
-
-echo "Presentes en todas ($NUM_MUESTRAS muestras): $n_comp / $tot_comp secuencias distintas ($pct_comp%)" >> "$REPORTE"
-
-cat >> "$REPORTE" << EOF
+Presentes en todas ($NUM_MUESTRAS muestras): $n_comp / $tot_comp secuencias distintas ($pct_comp%)
 
 
 ==============================================
@@ -171,10 +203,11 @@ cat >> "$REPORTE" << EOF
 ==============================================
 EOF
 
-for muestra in "${MUESTRAS[@]}"
+for i in "${!MUESTRAS[@]}"
 do
-    tot_m=$(wc -l < "$CARPETA_SALIDA/$muestra.completas.txt")
-    exc_m=$(wc -l < "$CARPETA_SALIDA/$muestra.completas_exclusivas.txt")
+    muestra="${MUESTRAS[$i]}"
+    tot_m=$(printf "%s\n" "${COMPLETAS_MUESTRA[$i]}" | grep -c "." || true)
+    exc_m=$(printf "%s\n" "${EXCLUSIVAS_COMPLETAS[$i]}" | grep -c "." || true)
     pct_m=0
     if [ "$tot_m" -gt 0 ]
     then
