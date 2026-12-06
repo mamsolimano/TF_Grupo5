@@ -190,7 +190,7 @@ Total proteinas   : 4300
 Total aminoacidos : 1330036
 
 ESTABILIDAD Y CISTEÍNAS
-Cisteinas totales : 15470 (1% del proteoma)
+Cisteinas totales : 15470 (1.16% del proteoma)
 Diagnostico       : <= 1% -> Ambiente intracelular
 
 DESTINO N-TERMINAL
@@ -200,7 +200,7 @@ Diagnostico       : <= 30% -> Menor proporcion hidrofobica N-terminal
 
 Balance electrostático
 Positivos (K,R,H) : 162347 | Negativos (D,E): 145105
-Carga neta        : 17242 (1%)
+Carga neta        : 17242 (1.30%)
 Diagnostico       : Sesgo cationico (+) -> Posible afinidad a acidos nucleicos
 ```
 **Interpretación.**
