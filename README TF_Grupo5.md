@@ -59,6 +59,7 @@ Se usan tres cepas de *E. coli*:
 
 - Linux con Bash 4.3 o superior [1,2].
 - Los comandos `awk`, `grep`, `sort`, `uniq`, `wc` y `tr` (además de `head`, `basename`, `date` y `whoami`), que ya vienen instalados en Linux.
+- Instalar el comando `bc` (sudo apt update && sudo apt install -y bc) para la ejecución de proteosnitch.sh
 - Dar permisos de ejecución a los scripts (chmod +x script.sh)
 
 Para revisar la sintaxis de los scripts:
