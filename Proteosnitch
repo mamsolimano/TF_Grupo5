@@ -41,9 +41,9 @@ TOTAL_AA=${#SEQ_TOTAL}
 # Objetivo: Calcular el % de cisteínas global
 
 TOTAL_C=$(echo -n "$SEQ_TOTAL" | grep -o "C" | wc -l)
-PCT_C=$(( (TOTAL_C * 100) / TOTAL_AA ))
+PCT_C=$(printf "%.2f" "$(echo "($TOTAL_C * 100) / $TOTAL_AA" | bc -l)")
 
-if [ "$PCT_C" -gt 1 ]
+if [ "$(echo "$PCT_C > 1" | bc -l)" -eq 1 ]
 then
     DIAG_CYS="> 1% -> Posibles puentes disulfuro y proteccion a estres"
 else
@@ -61,9 +61,9 @@ CAB_PRIMERA=$(grep "^>" "$ARCHIVO" | head -n 1)
 NTERM="${SEQ_TOTAL:0:25}"
 LARGO_NTERM=${#NTERM}
 TOTAL_LIV=$(echo -n "$NTERM" | grep -o "[LIV]" | wc -l)
-PCT_LIV=$(( (TOTAL_LIV * 100) / LARGO_NTERM ))
+PCT_LIV=$(printf "%.2f" "$(echo "($TOTAL_LIV * 100) / $LARGO_NTERM" | bc -l)")
 
-if [ "$PCT_LIV" -gt 30 ]
+if [ "$(echo "$PCT_LIV > 30" | bc -l)" -eq 1 ]
 then
     DIAG_MEM="> 30% -> Potencial proteina de membrana / senal"
 else
@@ -80,7 +80,7 @@ echo ""
 TOTAL_KRH=$(echo -n "$SEQ_TOTAL" | grep -o "[KRH]" | wc -l)
 TOTAL_DE=$(echo -n "$SEQ_TOTAL" | grep -o "[DE]" | wc -l)
 DIF_CARGA=$((TOTAL_KRH - TOTAL_DE))
-CARGA_PCT=$(( (DIF_CARGA * 100) / TOTAL_AA ))
+CARGA_PCT=$(printf "%.2f" "$(echo "($DIF_CARGA * 100) / $TOTAL_AA" | bc -l)")
 
 if [ "$DIF_CARGA" -gt 0 ]
 then
