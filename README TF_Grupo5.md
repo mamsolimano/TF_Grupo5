@@ -262,13 +262,12 @@ Además, en el Script 2 antes de dividir para sacar un porcentaje se revisa que 
 
 ## Limitaciones
 
-- Los resultados son aproximaciones con la secuencia primaria. No reemplazan a SignalP [3] ni a experimentos.
-- Bash solo calcula con enteros, así que los porcentajes se truncan (1.16 % se muestra como 1 %).
-- El análisis 2 del Script 1 usa solo los primeros 25 aminoácidos del archivo, es decir, la primera proteína, y no todo el proteoma.
-- La histidina (H) está solo parcialmente cargada a pH neutro, así que contarla como positiva sobrestima un poco la carga neta.
-- El Script 2 debe ejecutarse dentro de la carpeta con los archivos `.faa`.
-- El Script 2 guarda todos los datos en memoria (variables y arreglos de Bash), así que con proteomas mucho más grandes podría necesitar más memoria y tiempo.
-
+- Los resultados son aproximaciones basadas en la secuencia primaria de aminoácidos. No reemplazan herramientas especializadas como SignalP ni validaciones experimentales.
+- En **`proteosnitch.sh`** los porcentajes se calculan y muestran con dos decimales mediante `bc`, mientras que en **`proteospy.sh`** los porcentajes se calculan como enteros (truncando decimales); por ello, un `0%` en `proteospy.sh` puede corresponder a una proporción menor al 1 % (en ese caso, el conteo absoluto indica si hubo coincidencias).
+- El análisis 2 de `proteosnitch.sh` evalúa únicamente los primeros 25 aminoácidos del archivo que corresponden al inicio de la primera secuencia, por lo que no clasifica la localización de todas las proteínas del proteoma.
+- La histidina (H) está solo parcialmente ionizada a pH fisiológico/neutro, por lo que sumarla como residuo cargado positivamente puede sobreestimar ligeramente la carga neta.
+- `proteospy.sh` analiza todos los archivos `.faa` presentes en el directorio de trabajo actual; si se añade o retira un archivo `.faa`, cambian los conjuntos de secuencias y 7-mers compartidos o exclusivos.
+- `proteospy.sh` almacena las secuencias y listas de 7-mers en memoria (variables y arreglos de Bash), lo que puede incrementar la memoria y el tiempo de ejecución al comparar proteomas de mayor tamaño.
 
 ## Referencias
 
